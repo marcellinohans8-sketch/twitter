@@ -8,10 +8,26 @@ const typeDefs = `#graphql
     email: String
   }
 
-  type Query {
-    users: [User]
-     searchUsers(keyword: String!): [User]
-  }
+ type FollowUser {
+  id: ID
+  name: String
+  username: String
+}
+
+type UserDetail {
+  id: ID
+  name: String
+  username: String
+  email: String
+  followers: [FollowUser]
+  followings: [FollowUser]
+}
+
+type Query {
+  users: [User]
+  searchUsers(keyword: String!): [User]
+  getUserById(id: ID!): UserDetail
+}
 
   type LoginResponse {
   access_token: String
@@ -40,6 +56,10 @@ const resolvers = {
 
     searchUsers: async (_, args) => {
       return await User.search(args.keyword);
+    },
+
+    getUserById: async (_, args) => {
+      return await User.findByIdWithFollow(args.id);
     },
   },
 

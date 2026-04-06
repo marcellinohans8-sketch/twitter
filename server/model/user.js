@@ -1,7 +1,7 @@
 const { getDatabase } = require("../config/mongodb");
 const { hashPassword } = require("../helpers/bcryptjs");
 const { comparePassword } = require("../helpers/bcryptjs");
-
+const { ObjectId } = require("mongodb");
 class User {
   static collection() {
     return getDatabase().collection("users");
@@ -81,6 +81,65 @@ class User {
       throw new Error("Invalid username/password");
     }
     return user;
+  }
+
+  static async findByIdWithFollow(id) {
+    if (!ObjectId.isValid(id)) {
+      throw new Error("Invalid ID");
+    }
+
+    const db = getDatabase();
+
+    const user = await this.collection().findOne({
+      _id: new ObjectId(id),
+    });
+
+    if (!user) throw new Error("User not found");
+
+    const followersData = await db
+      .collection("follows")
+      .find({ followingId: new ObjectId(id) })
+      .toArray();
+
+    const followingsData = await db
+      .collection("follows")
+      .find({ followerId: new ObjectId(id) })
+      .toArray();
+
+    const followers = [];
+    for (let f of followersData) {
+      const u = await db.collection("users").findOne({
+        _id: f.followerId,
+      });
+      if (!u) continue;
+      followers.push({
+        id: u._id.toString(),
+        name: u.name,
+        username: u.username,
+      });
+    }
+
+    const followings = [];
+    for (let f of followingsData) {
+      const u = await db.collection("users").findOne({
+        _id: f.followingId,
+      });
+      if (!u) continue;
+      followings.push({
+        id: u._id.toString(),
+        name: u.name,
+        username: u.username,
+      });
+    }
+
+    return {
+      id: user._id.toString(),
+      name: user.name,
+      username: user.username,
+      email: user.email,
+      followers,
+      followings,
+    };
   }
 
   static async findAll() {
