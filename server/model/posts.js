@@ -43,6 +43,49 @@ class Post {
       updatedAt: newPost.updatedAt,
     };
   }
+
+  static async findAll() {
+    const posts = await this.collection()
+      .find()
+      .sort({ createdAt: -1 })
+      .toArray();
+
+    return posts.map((el) => ({
+      id: el._id.toString(),
+      content: el.content,
+      tags: el.tags,
+      imgUrl: el.imgUrl,
+      authorId: el.authorId ? el.authorId.toString() : null,
+      comments: el.comments,
+      likes: el.likes,
+      createdAt: el.createdAt,
+      updatedAt: el.updatedAt,
+    }));
+  }
+
+  static async findById(id) {
+    if (!ObjectId.isValid(id)) {
+      throw new Error("Invalid ID");
+    }
+
+    const post = await this.collection().findOne({
+      _id: new ObjectId(id),
+    });
+
+    if (!post) throw new Error("Post not found");
+
+    return {
+      id: post._id.toString(),
+      content: post.content,
+      tags: post.tags,
+      imgUrl: post.imgUrl,
+      authorId: post.authorId.toString(),
+      comments: post.comments,
+      likes: post.likes,
+      createdAt: post.createdAt,
+      updatedAt: post.updatedAt,
+    };
+  }
 }
 
 module.exports = Post;

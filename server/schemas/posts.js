@@ -26,23 +26,29 @@ const typeDefs = `#graphql
     updatedAt: String
   }
 
-  type Query {
-    getPosts: [Post]
-  }
+type Query {
+  getPosts: [Post]
+  getPostById(id: ID!): Post
+}
 
   type Mutation {
-    addPost(
-      content: String
-      tags: [String]
-      imgUrl: String
-    ): Post
-  }
+  addPost(
+    content: String
+    tags: [String]
+    imgUrl: String
+    authorId: ID!
+  ): Post
+}
 `;
 
 const resolvers = {
   Query: {
     getPosts: async () => {
       return await Post.findAll();
+    },
+
+    getPostById: async (_, args) => {
+      return await Post.findById(args.id);
     },
   },
 
