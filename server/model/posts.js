@@ -86,6 +86,36 @@ class Post {
       updatedAt: post.updatedAt,
     };
   }
+
+  static async addComment(postId, content, username) {
+    if (!ObjectId.isValid(postId)) {
+      throw new Error("Invalid Post ID");
+    }
+
+    if (!content) throw new Error("Comment content is required");
+
+    const db = getDatabase();
+
+    const newComment = {
+      content,
+      username,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    const result = await this.collection().updateOne(
+      { _id: new ObjectId(postId) },
+      {
+        $push: { comments: newComment },
+      },
+    );
+
+    if (result.matchedCount === 0) {
+      throw new Error("Post not found");
+    }
+
+    return newComment;
+  }
 }
 
 module.exports = Post;

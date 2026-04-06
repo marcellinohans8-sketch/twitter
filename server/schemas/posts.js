@@ -31,13 +31,19 @@ type Query {
   getPostById(id: ID!): Post
 }
 
-  type Mutation {
+ type Mutation {
   addPost(
     content: String
     tags: [String]
     imgUrl: String
     authorId: ID!
   ): Post
+
+  commentPost(
+    postId: ID!
+    content: String!
+    username: String!
+  ): Comments
 }
 `;
 
@@ -55,6 +61,9 @@ const resolvers = {
   Mutation: {
     addPost: async (_, args) => {
       return await Post.create(args);
+    },
+    commentPost: async (_, args) => {
+      return await Post.addComment(args.postId, args.content, args.username);
     },
   },
 };
