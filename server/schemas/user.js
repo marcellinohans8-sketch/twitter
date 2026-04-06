@@ -1,5 +1,5 @@
 const User = require("../model/user");
-
+const { signToken } = require("../helpers/jwt");
 const typeDefs = `#graphql
   type User {
     id: ID
@@ -12,6 +12,10 @@ const typeDefs = `#graphql
     users: [User]
   }
 
+  type LoginResponse {
+  access_token: String
+}
+
   type Mutation {
     addUser(
       name: String
@@ -19,7 +23,12 @@ const typeDefs = `#graphql
       email: String
       password: String
     ): User
-  }
+    login(
+    username: String
+    password: String
+  ): LoginResponse
+}
+
 `;
 
 const resolvers = {
@@ -32,6 +41,14 @@ const resolvers = {
   Mutation: {
     addUser: async (_, args) => {
       return await User.create(args);
+    },
+    login: async (_, args) => {
+      const user = await User.login(args);
+      const access_token = signToken({
+        id: user._id,
+        username: user.username,
+      });
+      return { access_token };
     },
   },
 };

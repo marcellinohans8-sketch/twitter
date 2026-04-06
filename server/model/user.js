@@ -1,9 +1,10 @@
-const { database } = require("../config/mongodb");
+const { getDatabase } = require("../config/mongodb");
 const { hashPassword } = require("../helpers/bcryptjs");
+const { comparePassword } = require("../helpers/bcryptjs");
 
 class User {
   static collection() {
-    return database.collection("users");
+    return getDatabase().collection("users");
   }
 
   static async create(payload) {
@@ -49,9 +50,23 @@ class User {
     };
   }
 
+  static async login(payload) {
+    const { username, password } = payload;
+    if (!username) throw new Error("Username is required");
+    if (!password) throw new Error("Password is required");
+    const user = await this.collection().findOne({ username });
+    if (!user) {
+      throw new Error("Invalid username/password");
+    }
+    const isValid = comparePassword(password, user.password);
+    if (!isValid) {
+      throw new Error("Invalid username/password");
+    }
+    return user;
+  }
+
   static async findAll() {
     const users = await this.collection().find().toArray();
-
     return users.map((el) => ({
       id: el._id,
       name: el.name,
