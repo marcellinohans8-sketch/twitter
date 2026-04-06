@@ -10,6 +10,7 @@ const typeDefs = `#graphql
 
   type Query {
     users: [User]
+     searchUsers(keyword: String!): [User]
   }
 
   type LoginResponse {
@@ -35,6 +36,10 @@ const resolvers = {
   Query: {
     users: async () => {
       return await User.findAll();
+    },
+
+    searchUsers: async (_, args) => {
+      return await User.search(args.keyword);
     },
   },
 

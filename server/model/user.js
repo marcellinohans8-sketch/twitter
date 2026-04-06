@@ -50,6 +50,24 @@ class User {
     };
   }
 
+  static async search(keyword) {
+    const users = await this.collection()
+      .find({
+        $or: [
+          { name: { $regex: keyword, $options: "i" } },
+          { username: { $regex: keyword, $options: "i" } },
+        ],
+      })
+      .toArray();
+
+    return users.map((el) => ({
+      id: el._id.toString(),
+      name: el.name,
+      username: el.username,
+      email: el.email,
+    }));
+  }
+
   static async login(payload) {
     const { username, password } = payload;
     if (!username) throw new Error("Username is required");
