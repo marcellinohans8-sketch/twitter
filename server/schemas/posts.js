@@ -40,16 +40,16 @@ type Query {
     authorId: ID!
   ): Post
 
-  commentPost(
-    postId: ID!
-    content: String!
-    username: String!
-  ): Comments
+ commentPost(
+  postId: ID!
+  content: String!
+  userId: ID!
+): Comments
 
-   likePost(
-    postId: ID!
-    username: String!
-  ): Likes   
+likePost(
+  postId: ID!
+  userId: ID!
+): Likes
 }
 `;
 
@@ -69,10 +69,10 @@ const resolvers = {
       return await Post.create(args);
     },
     commentPost: async (_, args) => {
-      return await Post.addComment(args.postId, args.content, args.username);
+      return await Post.addComment(args.postId, args.content, args.userId);
     },
     likePost: async (_, args) => {
-      return await Post.addLike(args.postId, args.username);
+      return await Post.addLike(args.postId, args.userId);
     },
   },
 };

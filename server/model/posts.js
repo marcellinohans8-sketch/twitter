@@ -83,14 +83,91 @@ class Post {
 
     const db = getDatabase();
 
-    const post = await this.collection().findOne({
-      _id: new ObjectId(id),
-    });
+    const result = await this.collection()
+      .aggregate([
+        {
+          $match: { _id: new ObjectId(id) },
+        },
 
+        {
+          $lookup: {
+            from: "users",
+            localField: "authorId",
+            foreignField: "_id",
+            as: "author",
+          },
+        },
+
+        {
+          $unwind: {
+            path: "$author",
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+
+        {
+          $lookup: {
+            from: "users",
+            localField: "comments.userId",
+            foreignField: "_id",
+            as: "commentUsers",
+          },
+        },
+
+        {
+          $lookup: {
+            from: "users",
+            localField: "likes.userId",
+            foreignField: "_id",
+            as: "likeUsers",
+          },
+        },
+      ])
+      .toArray();
+
+    const post = result[0];
     if (!post) throw new Error("Post not found");
 
-    const user = await db.collection("users").findOne({
-      _id: post.authorId,
+    const comments = (post.comments || []).map((c) => {
+      if (c.username) {
+        return {
+          content: c.content,
+          username: c.username,
+          createdAt: c.createdAt,
+          updatedAt: c.updatedAt,
+        };
+      }
+
+      const user = post.commentUsers.find(
+        (u) => String(u._id) === String(c.userId),
+      );
+
+      return {
+        content: c.content,
+        username: user?.username || "Unknown User",
+        createdAt: c.createdAt,
+        updatedAt: c.updatedAt,
+      };
+    });
+
+    const likes = (post.likes || []).map((l) => {
+      if (l.username) {
+        return {
+          username: l.username,
+          createdAt: l.createdAt,
+          updatedAt: l.updatedAt,
+        };
+      }
+
+      const user = post.likeUsers.find(
+        (u) => String(u._id) === String(l.userId),
+      );
+
+      return {
+        username: user?.username || "Unknown User",
+        createdAt: l.createdAt,
+        updatedAt: l.updatedAt,
+      };
     });
 
     return {
@@ -99,26 +176,28 @@ class Post {
       tags: post.tags,
       imgUrl: post.imgUrl,
       authorId: post.authorId.toString(),
-      authorName: user ? user.name : null,
-      comments: post.comments,
-      likes: post.likes,
+      authorName: post.author?.username || null,
+      comments,
+      likes,
       createdAt: post.createdAt,
       updatedAt: post.updatedAt,
     };
   }
 
-  static async addComment(postId, content, username) {
+  static async addComment(postId, content, userId) {
     if (!ObjectId.isValid(postId)) {
       throw new Error("Invalid Post ID");
     }
 
     if (!content) throw new Error("Comment content is required");
 
-    const db = getDatabase();
+    if (!ObjectId.isValid(userId)) {
+      throw new Error("Invalid userId");
+    }
 
     const newComment = {
       content,
-      username,
+      userId: new ObjectId(userId),
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -137,17 +216,17 @@ class Post {
     return newComment;
   }
 
-  static async addLike(postId, username) {
+  static async addLike(postId, userId) {
     if (!ObjectId.isValid(postId)) {
       throw new Error("Invalid Post ID");
     }
 
-    if (!username) {
-      throw new Error("Username is required");
+    if (!ObjectId.isValid(userId)) {
+      throw new Error("Invalid userId");
     }
 
     const newLike = {
-      username,
+      userId: new ObjectId(userId),
       createdAt: new Date(),
       updatedAt: new Date(),
     };
