@@ -90,55 +90,93 @@ class User {
 
     const db = getDatabase();
 
-    const user = await this.collection().findOne({
-      _id: new ObjectId(id),
-    });
+    const result = await db
+      .collection("users")
+      .aggregate([
+        {
+          $match: { _id: new ObjectId(id) },
+        },
 
+        {
+          $lookup: {
+            from: "follows",
+            localField: "_id",
+            foreignField: "followingId",
+            as: "followersData",
+          },
+        },
+
+        {
+          $lookup: {
+            from: "users",
+            localField: "followersData.followerId",
+            foreignField: "_id",
+            as: "followers",
+          },
+        },
+
+        {
+          $lookup: {
+            from: "follows",
+            localField: "_id",
+            foreignField: "followerId",
+            as: "followingsData",
+          },
+        },
+
+        {
+          $lookup: {
+            from: "users",
+            localField: "followingsData.followingId",
+            foreignField: "_id",
+            as: "followings",
+          },
+        },
+
+        {
+          $project: {
+            name: 1,
+            username: 1,
+            email: 1,
+
+            followers: {
+              $map: {
+                input: "$followers",
+                as: "f",
+                in: {
+                  id: { $toString: "$$f._id" },
+                  name: "$$f.name",
+                  username: "$$f.username",
+                },
+              },
+            },
+
+            followings: {
+              $map: {
+                input: "$followings",
+                as: "f",
+                in: {
+                  id: { $toString: "$$f._id" },
+                  name: "$$f.name",
+                  username: "$$f.username",
+                },
+              },
+            },
+          },
+        },
+      ])
+      .toArray();
+
+    const user = result[0];
     if (!user) throw new Error("User not found");
 
-    const followersData = await db
-      .collection("follows")
-      .find({ followingId: new ObjectId(id) })
-      .toArray();
-
-    const followingsData = await db
-      .collection("follows")
-      .find({ followerId: new ObjectId(id) })
-      .toArray();
-
-    const followers = [];
-    for (let f of followersData) {
-      const u = await db.collection("users").findOne({
-        _id: f.followerId,
-      });
-      if (!u) continue;
-      followers.push({
-        id: u._id.toString(),
-        name: u.name,
-        username: u.username,
-      });
-    }
-
-    const followings = [];
-    for (let f of followingsData) {
-      const u = await db.collection("users").findOne({
-        _id: f.followingId,
-      });
-      if (!u) continue;
-      followings.push({
-        id: u._id.toString(),
-        name: u.name,
-        username: u.username,
-      });
-    }
-
     return {
-      id: user._id.toString(),
+      id: user._id?.toString(),
       name: user.name,
       username: user.username,
       email: user.email,
-      followers,
-      followings,
+      followers: user.followers,
+      followings: user.followings,
     };
   }
 
