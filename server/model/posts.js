@@ -37,6 +37,7 @@ class Post {
       tags: newPost.tags,
       imgUrl: newPost.imgUrl,
       authorId: newPost.authorId.toString(),
+      authorName: user.username,
       comments: newPost.comments,
       likes: newPost.likes,
       createdAt: newPost.createdAt,
@@ -48,32 +49,44 @@ class Post {
     const db = getDatabase();
 
     const posts = await this.collection()
-      .find()
-      .sort({ createdAt: -1 })
+      .aggregate([
+        {
+          $lookup: {
+            from: "users",
+            localField: "authorId",
+            foreignField: "_id",
+            as: "author",
+          },
+        },
+        {
+          $unwind: {
+            path: "$author",
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+        {
+          $project: {
+            content: 1,
+            tags: 1,
+            imgUrl: 1,
+            authorId: { $toString: "$authorId" },
+            authorName: "$author.username",
+            comments: 1,
+            likes: 1,
+            createdAt: 1,
+            updatedAt: 1,
+          },
+        },
+        {
+          $sort: { createdAt: -1 },
+        },
+      ])
       .toArray();
 
-    const result = [];
-
-    for (let post of posts) {
-      const user = await db.collection("users").findOne({
-        _id: post.authorId,
-      });
-
-      result.push({
-        id: post._id.toString(),
-        content: post.content,
-        tags: post.tags,
-        imgUrl: post.imgUrl,
-        authorId: post.authorId.toString(),
-        authorName: user ? user.name : null,
-        comments: post.comments,
-        likes: post.likes,
-        createdAt: post.createdAt,
-        updatedAt: post.updatedAt,
-      });
-    }
-
-    return result;
+    return posts.map((post) => ({
+      id: post._id.toString(),
+      ...post,
+    }));
   }
 
   static async findById(id) {
@@ -195,6 +208,14 @@ class Post {
       throw new Error("Invalid userId");
     }
 
+    const db = getDatabase();
+
+    const user = await db.collection("users").findOne({
+      _id: new ObjectId(userId),
+    });
+
+    if (!user) throw new Error("User not found");
+
     const newComment = {
       content,
       userId: new ObjectId(userId),
@@ -213,7 +234,12 @@ class Post {
       throw new Error("Post not found");
     }
 
-    return newComment;
+    return {
+      content: newComment.content,
+      username: user.username,
+      createdAt: newComment.createdAt,
+      updatedAt: newComment.updatedAt,
+    };
   }
 
   static async addLike(postId, userId) {
@@ -224,6 +250,14 @@ class Post {
     if (!ObjectId.isValid(userId)) {
       throw new Error("Invalid userId");
     }
+
+    const db = getDatabase();
+
+    const user = await db.collection("users").findOne({
+      _id: new ObjectId(userId),
+    });
+
+    if (!user) throw new Error("User not found");
 
     const newLike = {
       userId: new ObjectId(userId),
@@ -242,7 +276,11 @@ class Post {
       throw new Error("Post not found");
     }
 
-    return newLike;
+    return {
+      username: user.username,
+      createdAt: newLike.createdAt,
+      updatedAt: newLike.updatedAt,
+    };
   }
 }
 

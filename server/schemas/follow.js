@@ -9,19 +9,18 @@ const typeDefs = `#graphql
     updatedAt: String
   }
 
-  type Mutation {
-    followUser(
-      followerId: ID!
-      followingId: ID!
-    ): Follow
-  }
+ type Mutation {
+  followUser(
+    followingId: ID!
+  ): Follow
+}
 `;
 
 const resolvers = {
   Mutation: {
-    followUser: async (_, args) => {
-      const { followerId, followingId } = args;
-      return await Follow.followUser(followerId, followingId);
+    followUser: async (_, args, context) => {
+      const user = await context.auth();
+      return await Follow.followUser(user._id, args.followingId);
     },
   },
 };

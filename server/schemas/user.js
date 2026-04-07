@@ -51,15 +51,18 @@ type Query {
 
 const resolvers = {
   Query: {
-    users: async () => {
+    users: async (_, __, context) => {
+      await context.auth();
       return await User.findAll();
     },
 
-    searchUsers: async (_, args) => {
+    searchUsers: async (_, args, context) => {
+      await context.auth();
       return await User.search(args.keyword);
     },
 
-    getUserById: async (_, args) => {
+    getUserById: async (_, args, context) => {
+      await context.auth();
       return await User.findByIdWithFollow(args.id);
     },
   },
@@ -68,6 +71,7 @@ const resolvers = {
     addUser: async (_, args) => {
       return await User.create(args);
     },
+
     login: async (_, args) => {
       const user = await User.login(args);
       const access_token = signToken({

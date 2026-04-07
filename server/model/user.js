@@ -50,6 +50,16 @@ class User {
     };
   }
 
+  static async findById(id) {
+    if (!ObjectId.isValid(id)) {
+      throw new Error("Invalid ID");
+    }
+
+    return await this.collection().findOne({
+      _id: new ObjectId(id),
+    });
+  }
+
   static async search(keyword) {
     const users = await this.collection()
       .find({
