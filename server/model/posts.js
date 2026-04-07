@@ -45,22 +45,35 @@ class Post {
   }
 
   static async findAll() {
+    const db = getDatabase();
+
     const posts = await this.collection()
       .find()
       .sort({ createdAt: -1 })
       .toArray();
 
-    return posts.map((el) => ({
-      id: el._id.toString(),
-      content: el.content,
-      tags: el.tags,
-      imgUrl: el.imgUrl,
-      authorId: el.authorId ? el.authorId.toString() : null,
-      comments: el.comments,
-      likes: el.likes,
-      createdAt: el.createdAt,
-      updatedAt: el.updatedAt,
-    }));
+    const result = [];
+
+    for (let post of posts) {
+      const user = await db.collection("users").findOne({
+        _id: post.authorId,
+      });
+
+      result.push({
+        id: post._id.toString(),
+        content: post.content,
+        tags: post.tags,
+        imgUrl: post.imgUrl,
+        authorId: post.authorId.toString(),
+        authorName: user ? user.name : null,
+        comments: post.comments,
+        likes: post.likes,
+        createdAt: post.createdAt,
+        updatedAt: post.updatedAt,
+      });
+    }
+
+    return result;
   }
 
   static async findById(id) {
@@ -68,11 +81,17 @@ class Post {
       throw new Error("Invalid ID");
     }
 
+    const db = getDatabase();
+
     const post = await this.collection().findOne({
       _id: new ObjectId(id),
     });
 
     if (!post) throw new Error("Post not found");
+
+    const user = await db.collection("users").findOne({
+      _id: post.authorId,
+    });
 
     return {
       id: post._id.toString(),
@@ -80,6 +99,7 @@ class Post {
       tags: post.tags,
       imgUrl: post.imgUrl,
       authorId: post.authorId.toString(),
+      authorName: user ? user.name : null,
       comments: post.comments,
       likes: post.likes,
       createdAt: post.createdAt,
@@ -115,6 +135,35 @@ class Post {
     }
 
     return newComment;
+  }
+
+  static async addLike(postId, username) {
+    if (!ObjectId.isValid(postId)) {
+      throw new Error("Invalid Post ID");
+    }
+
+    if (!username) {
+      throw new Error("Username is required");
+    }
+
+    const newLike = {
+      username,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    const result = await this.collection().updateOne(
+      { _id: new ObjectId(postId) },
+      {
+        $push: { likes: newLike },
+      },
+    );
+
+    if (result.matchedCount === 0) {
+      throw new Error("Post not found");
+    }
+
+    return newLike;
   }
 }
 

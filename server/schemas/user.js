@@ -44,6 +44,7 @@ type Query {
     username: String
     password: String
   ): LoginResponse
+
 }
 
 `;

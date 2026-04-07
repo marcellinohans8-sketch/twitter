@@ -14,17 +14,18 @@ const typeDefs = `#graphql
     updatedAt: String
   }
 
-  type Post {
-    id: ID
-    content: String
-    tags: [String]
-    imgUrl: String
-    authorId: ID
-    comments: [Comments]
-    likes: [Likes]
-    createdAt: String
-    updatedAt: String
-  }
+ type Post {
+  id: ID
+  content: String
+  tags: [String]
+  imgUrl: String
+  authorId: ID
+  authorName: String 
+  comments: [Comments]
+  likes: [Likes]
+  createdAt: String
+  updatedAt: String
+}
 
 type Query {
   getPosts: [Post]
@@ -44,6 +45,11 @@ type Query {
     content: String!
     username: String!
   ): Comments
+
+   likePost(
+    postId: ID!
+    username: String!
+  ): Likes   
 }
 `;
 
@@ -64,6 +70,9 @@ const resolvers = {
     },
     commentPost: async (_, args) => {
       return await Post.addComment(args.postId, args.content, args.username);
+    },
+    likePost: async (_, args) => {
+      return await Post.addLike(args.postId, args.username);
     },
   },
 };
