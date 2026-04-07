@@ -1,5 +1,5 @@
+const redis = require("../config/redis");
 const Post = require("../model/posts");
-
 const typeDefs = `#graphql
   type Comments {
     content: String
@@ -57,7 +57,20 @@ const resolvers = {
   Query: {
     getPosts: async (_, __, context) => {
       await context.auth();
-      return await Post.findAll();
+
+      const cache = await redis.get("posts");
+
+      if (cache) {
+        console.log("🚀 from cache");
+        return JSON.parse(cache);
+      }
+
+      console.log("🔥 from database");
+      const posts = await Post.findAll();
+
+      await redis.set("posts", JSON.stringify(posts));
+
+      return posts;
     },
 
     getPostById: async (_, args, context) => {
@@ -69,27 +82,27 @@ const resolvers = {
   Mutation: {
     addPost: async (_, args, context) => {
       const user = await context.auth();
-      return await Post.create({
+      const newPost = await Post.create({
         ...args,
         authorId: user._id,
         authorName: user.username,
       });
+      await redis.del("posts");
+      return newPost;
     },
 
     commentPost: async (_, args, context) => {
       const user = await context.auth();
-
       return await Post.addComment(
         args.postId,
         args.content,
-        user._id, //
+        user._id,
         user.username,
       );
     },
 
     likePost: async (_, args, context) => {
       const user = await context.auth();
-
       return await Post.addLike(args.postId, user._id);
     },
   },
