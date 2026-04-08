@@ -69,7 +69,7 @@ const resolvers = {
 
   Mutation: {
     addUser: async (_, args) => {
-      return await User.create(args);
+      return await User.register(args);
     },
 
     login: async (_, args) => {

@@ -7,7 +7,7 @@ class User {
     return getDatabase().collection("users");
   }
 
-  static async create(payload) {
+  static async register(payload) {
     const { name, username, email, password } = payload;
 
     if (!name) throw new Error("Name is required");
