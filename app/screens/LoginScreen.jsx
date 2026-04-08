@@ -12,15 +12,12 @@ export default function LoginScreen({ navigation }) {
   const [password, setPassword] = useState("");
 
   function handleLogin() {
-    // validasi sederhana dulu
     if (!username || !password) {
       return alert("Username & password wajib diisi");
     }
 
-    // sementara dummy login (belum ke backend)
     console.log("Login:", username, password);
 
-    // pindah ke Home
     navigation.replace("Home");
   }
 
