@@ -1,27 +1,34 @@
-import { View, Text, FlatList, StyleSheet, Image } from "react-native";
+import {
+  View,
+  Text,
+  FlatList,
+  StyleSheet,
+  Image,
+  TouchableOpacity,
+} from "react-native";
 
 const dummyPosts = [
   {
     id: "1",
     username: "hans123",
-    content: "Belajar React Native ",
+    content: "Belajar React Native",
     time: "2h",
   },
   {
     id: "2",
     username: "joko",
-    content: "UI nya udah mirip Twitter ",
+    content: "UI nya udah mirip Twitter",
     time: "5h",
   },
   {
     id: "3",
     username: "andi",
-    content: "GraphQL next step nih ",
+    content: "GraphQL next step nih",
     time: "1d",
   },
 ];
 
-export default function HomeScreen() {
+export default function HomeScreen({ navigation }) {
   function renderItem({ item }) {
     return (
       <View style={styles.card}>
@@ -30,8 +37,8 @@ export default function HomeScreen() {
           style={styles.avatar}
         />
 
-        <View style={{ flex: 1 }}>
-          <View style={styles.header}>
+        <View style={styles.contentContainer}>
+          <View style={styles.headerRow}>
             <Text style={styles.username}>{item.username}</Text>
             <Text style={styles.time}> · {item.time}</Text>
           </View>
@@ -39,9 +46,10 @@ export default function HomeScreen() {
           <Text style={styles.content}>{item.content}</Text>
 
           <View style={styles.actions}>
-            <Text>💬</Text>
-            <Text>🔁</Text>
-            <Text>❤️</Text>
+            <Text style={styles.action}>💬</Text>
+            <Text style={styles.action}>🔁</Text>
+            <Text style={styles.action}>❤️</Text>
+            <Text style={styles.action}>📤</Text>
           </View>
         </View>
       </View>
@@ -50,13 +58,26 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Home</Text>
+      {/* 🔥 HEADER ala Twitter */}
+      <View style={styles.topBar}>
+        <Text style={styles.title}>Home</Text>
+        <Text style={styles.icon}>✨</Text>
+      </View>
 
       <FlatList
         data={dummyPosts}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
+        showsVerticalScrollIndicator={false}
       />
+
+      {/* 🔥 FAB */}
+      <TouchableOpacity
+        style={styles.fab}
+        onPress={() => navigation.navigate("CreatePost")}
+      >
+        <Text style={styles.fabText}>＋</Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -65,42 +86,99 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#fff",
-    paddingTop: 40,
   },
+
+  // 🔥 HEADER
+  topBar: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingTop: 50,
+    paddingHorizontal: 15,
+    paddingBottom: 10,
+    borderBottomWidth: 0.5,
+    borderColor: "#ddd",
+  },
+
   title: {
     fontSize: 20,
     fontWeight: "bold",
-    paddingHorizontal: 15,
-    marginBottom: 10,
   },
+
+  icon: {
+    fontSize: 18,
+  },
+
+  // 🔥 POST CARD
   card: {
     flexDirection: "row",
     padding: 15,
-    borderBottomWidth: 1,
+    borderBottomWidth: 0.5,
     borderColor: "#eee",
   },
+
   avatar: {
     width: 45,
     height: 45,
     borderRadius: 50,
     marginRight: 10,
   },
-  header: {
-    flexDirection: "row",
-    marginBottom: 5,
+
+  contentContainer: {
+    flex: 1,
   },
+
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 3,
+  },
+
   username: {
     fontWeight: "bold",
+    fontSize: 15,
   },
+
   time: {
-    color: "gray",
+    color: "#666",
+    fontSize: 13,
   },
+
   content: {
+    fontSize: 15,
     marginBottom: 10,
+    lineHeight: 20,
   },
+
+  // 🔥 ACTIONS
   actions: {
     flexDirection: "row",
     justifyContent: "space-between",
-    width: "60%",
+    paddingRight: 40,
+  },
+
+  action: {
+    fontSize: 16,
+    color: "#555",
+  },
+
+  // 🔥 FAB
+  fab: {
+    position: "absolute",
+    bottom: 20,
+    right: 20,
+    backgroundColor: "#1d9bf0",
+    width: 55,
+    height: 55,
+    borderRadius: 30,
+    justifyContent: "center",
+    alignItems: "center",
+    elevation: 5,
+  },
+
+  fabText: {
+    color: "#fff",
+    fontSize: 28,
+    fontWeight: "bold",
   },
 });
