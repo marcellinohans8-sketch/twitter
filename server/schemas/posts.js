@@ -37,7 +37,6 @@ type Query {
     content: String
     tags: [String]
     imgUrl: String
-    authorId: ID!
   ): Post
 
  commentPost(

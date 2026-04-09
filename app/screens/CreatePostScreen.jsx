@@ -5,62 +5,101 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  Image,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
+import { gql } from "@apollo/client";
+import { useMutation } from "@apollo/client/react";
+
+const ADD_POST = gql`
+  mutation AddPost($content: String, $tags: [String], $imgUrl: String) {
+    addPost(content: $content, tags: $tags, imgUrl: $imgUrl) {
+      id
+      content
+      authorName
+    }
+  }
+`;
 
 export default function CreatePostScreen({ navigation }) {
   const [content, setContent] = useState("");
+  const [imgUrl, setImgUrl] = useState("");
+  const [tags, setTags] = useState("");
 
-  function handlePost() {
-    if (!content.trim()) {
-      return alert("Post tidak boleh kosong");
+  const [addPost, { loading }] = useMutation(ADD_POST, {
+    refetchQueries: ["GetPosts"],
+  });
+
+  const handleSubmit = async () => {
+    try {
+      if (!content) return alert("Post tidak boleh kosong");
+
+      await addPost({
+        variables: {
+          content,
+          imgUrl,
+          tags: tags ? tags.split(",") : [],
+        },
+      });
+
+      navigation.goBack();
+    } catch (err) {
+      alert(err.message);
     }
-
-    console.log("Post:", content);
-
-    // nanti bisa connect ke backend
-    navigation.goBack();
-  }
+  };
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      style={{ flex: 1, backgroundColor: "#000" }}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      {/* HEADER */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={styles.cancel}>Cancel</Text>
-        </TouchableOpacity>
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()}>
+            <Text style={{ color: "#1d9bf0" }}>Cancel</Text>
+          </TouchableOpacity>
 
-        <TouchableOpacity style={styles.postBtn} onPress={handlePost}>
-          <Text style={styles.postText}>Post</Text>
-        </TouchableOpacity>
-      </View>
+          <TouchableOpacity
+            onPress={handleSubmit}
+            disabled={!content}
+            style={[styles.postBtn, !content && { backgroundColor: "#555" }]}
+          >
+            <Text style={styles.postText}>
+              {loading ? "Posting..." : "Post"}
+            </Text>
+          </TouchableOpacity>
+        </View>
 
-      {/* BODY */}
-      <View style={styles.body}>
-        <Image
-          source={{ uri: "https://i.pravatar.cc/150" }}
-          style={styles.avatar}
-        />
+        <View style={{ flexDirection: "row" }}>
+          <View style={styles.avatar} />
 
-        <TextInput
-          placeholder="What’s happening?"
-          placeholderTextColor="#888"
-          multiline
-          autoFocus
-          value={content}
-          onChangeText={setContent}
-          style={styles.input}
-        />
-      </View>
+          <View style={{ flex: 1 }}>
+            <TextInput
+              placeholder="What's happening?"
+              placeholderTextColor="#666"
+              style={styles.input}
+              multiline
+              value={content}
+              onChangeText={setContent}
+            />
 
-      {/* FOOTER (optional ala Twitter) */}
-      <View style={styles.footer}>
-        <Text style={styles.limit}>{content.length}/280</Text>
+            <TextInput
+              placeholder="Image URL (optional)"
+              placeholderTextColor="#666"
+              style={styles.subInput}
+              value={imgUrl}
+              onChangeText={setImgUrl}
+            />
+
+            <TextInput
+              placeholder="Tags (pisahkan koma)"
+              placeholderTextColor="#666"
+              style={styles.subInput}
+              value={tags}
+              onChangeText={setTags}
+            />
+          </View>
+        </View>
       </View>
     </KeyboardAvoidingView>
   );
@@ -69,62 +108,41 @@ export default function CreatePostScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fff",
     paddingTop: 50,
+    paddingHorizontal: 15,
   },
-
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
-    paddingHorizontal: 15,
-    alignItems: "center",
-    marginBottom: 10,
+    marginBottom: 15,
   },
-
-  cancel: {
-    color: "#1d9bf0",
-    fontSize: 16,
-  },
-
   postBtn: {
     backgroundColor: "#1d9bf0",
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     paddingVertical: 8,
     borderRadius: 20,
   },
-
   postText: {
     color: "#fff",
     fontWeight: "bold",
   },
-
-  body: {
-    flexDirection: "row",
-    paddingHorizontal: 15,
-    marginTop: 10,
-  },
-
   avatar: {
     width: 45,
     height: 45,
-    borderRadius: 50,
+    borderRadius: 25,
+    backgroundColor: "#333",
     marginRight: 10,
   },
-
   input: {
-    flex: 1,
+    color: "#fff",
     fontSize: 18,
-    minHeight: 100,
-    textAlignVertical: "top",
+    minHeight: 120,
   },
-
-  footer: {
-    paddingHorizontal: 15,
+  subInput: {
+    backgroundColor: "#111",
+    color: "#fff",
+    padding: 10,
+    borderRadius: 10,
     marginTop: 10,
-    alignItems: "flex-end",
-  },
-
-  limit: {
-    color: "#888",
   },
 });
