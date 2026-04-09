@@ -259,22 +259,28 @@ class Post {
 
     if (!user) throw new Error("User not found");
 
+    const post = await this.collection().findOne({
+      _id: new ObjectId(postId),
+    });
+
+    const alreadyLiked = post.likes.find(
+      (l) => String(l.userId) === String(userId),
+    );
+
+    if (alreadyLiked) {
+      throw new Error("Already liked");
+    }
+
     const newLike = {
       userId: new ObjectId(userId),
       createdAt: new Date(),
       updatedAt: new Date(),
     };
 
-    const result = await this.collection().updateOne(
+    await this.collection().updateOne(
       { _id: new ObjectId(postId) },
-      {
-        $push: { likes: newLike },
-      },
+      { $push: { likes: newLike } },
     );
-
-    if (result.matchedCount === 0) {
-      throw new Error("Post not found");
-    }
 
     return {
       username: user.username,

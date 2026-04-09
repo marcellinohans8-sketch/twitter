@@ -1,156 +1,168 @@
+import { useState } from "react";
 import {
   View,
   Text,
-  StyleSheet,
-  Image,
+  FlatList,
   TextInput,
   TouchableOpacity,
-  FlatList,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
-import { useState } from "react";
+import { gql } from "@apollo/client";
+import { useQuery, useMutation } from "@apollo/client/react";
 
-export default function PostDetailScreen({ route, navigation }) {
-  const { post } = route.params;
+const GET_POST_DETAIL = gql`
+  query GetPostById($id: ID!) {
+    getPostById(id: $id) {
+      id
+      content
+      authorName
+      createdAt
+      comments {
+        content
+        username
+        createdAt
+      }
+    }
+  }
+`;
+
+const COMMENT_POST = gql`
+  mutation CommentPost($postId: ID!, $content: String!) {
+    commentPost(postId: $postId, content: $content) {
+      content
+      username
+      createdAt
+    }
+  }
+`;
+
+export default function PostDetailScreen({ route }) {
+  const { id } = route.params;
 
   const [comment, setComment] = useState("");
-  const [comments, setComments] = useState([
-    { id: "1", username: "user1", text: "Nice post!" },
-    { id: "2", username: "user2", text: "Mantap 🔥" },
-  ]);
 
-  function handleAddComment() {
-    if (!comment.trim()) return;
+  const { data, loading, refetch } = useQuery(GET_POST_DETAIL, {
+    variables: { id },
+  });
 
-    const newComment = {
-      id: Date.now().toString(),
-      username: "you",
-      text: comment,
-    };
+  const [commentPost, { loading: commentLoading }] = useMutation(COMMENT_POST);
 
-    setComments([newComment, ...comments]);
-    setComment("");
+  const handleComment = async () => {
+    try {
+      if (!comment) return;
+
+      await commentPost({
+        variables: {
+          postId: id,
+          content: comment,
+        },
+      });
+
+      setComment("");
+      refetch();
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  if (loading) {
+    return (
+      <View
+        style={{ flex: 1, backgroundColor: "#000", justifyContent: "center" }}
+      >
+        <ActivityIndicator color="#1d9bf0" />
+      </View>
+    );
   }
 
-  return (
-    <View style={styles.container}>
-      {/* HEADER */}
-      <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={styles.back}>←</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>Post</Text>
-      </View>
+  const post = data.getPostById;
 
-      {/* POST */}
-      <View style={styles.post}>
-        <Image
-          source={{ uri: "https://i.pravatar.cc/150" }}
-          style={styles.avatar}
+  return (
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: "#000" }}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+    >
+      <View style={{ flex: 1 }}>
+        <View
+          style={{
+            padding: 15,
+            borderBottomWidth: 0.5,
+            borderBottomColor: "#222",
+          }}
+        >
+          <Text style={{ color: "#fff", fontWeight: "bold" }}>
+            {post.authorName}
+          </Text>
+
+          <Text style={{ color: "#fff", marginTop: 8, fontSize: 16 }}>
+            {post.content}
+          </Text>
+
+          <Text style={{ color: "#666", marginTop: 8 }}>
+            {new Date(post.createdAt).toLocaleString()}
+          </Text>
+        </View>
+
+        <FlatList
+          data={post.comments}
+          keyExtractor={(_, i) => i.toString()}
+          renderItem={({ item }) => (
+            <View
+              style={{
+                padding: 12,
+                borderBottomWidth: 0.5,
+                borderBottomColor: "#222",
+              }}
+            >
+              <Text style={{ color: "#1d9bf0" }}>@{item.username}</Text>
+
+              <Text style={{ color: "#fff", marginTop: 4 }}>
+                {item.content}
+              </Text>
+            </View>
+          )}
         />
 
-        <View style={{ flex: 1 }}>
-          <Text style={styles.username}>{post.username}</Text>
-          <Text style={styles.content}>{post.content}</Text>
+        <View
+          style={{
+            flexDirection: "row",
+            padding: 10,
+            borderTopWidth: 0.5,
+            borderTopColor: "#222",
+          }}
+        >
+          <TextInput
+            placeholder="Post your reply..."
+            placeholderTextColor="#666"
+            style={{
+              flex: 1,
+              color: "#fff",
+              backgroundColor: "#111",
+              padding: 10,
+              borderRadius: 20,
+              marginRight: 10,
+            }}
+            value={comment}
+            onChangeText={setComment}
+          />
+
+          <TouchableOpacity
+            onPress={handleComment}
+            style={{
+              backgroundColor: "#1d9bf0",
+              paddingHorizontal: 15,
+              justifyContent: "center",
+              borderRadius: 20,
+            }}
+          >
+            <Text style={{ color: "#fff" }}>
+              {commentLoading ? "..." : "Reply"}
+            </Text>
+          </TouchableOpacity>
         </View>
       </View>
-
-      {/* COMMENTS */}
-      <FlatList
-        data={comments}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <View style={styles.comment}>
-            <Text style={styles.commentUser}>{item.username}</Text>
-            <Text>{item.text}</Text>
-          </View>
-        )}
-      />
-
-      {/* INPUT COMMENT */}
-      <View style={styles.inputContainer}>
-        <TextInput
-          placeholder="Post your reply..."
-          value={comment}
-          onChangeText={setComment}
-          style={styles.input}
-        />
-
-        <TouchableOpacity onPress={handleAddComment}>
-          <Text style={styles.postBtn}>Reply</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#fff" },
-
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingTop: 50,
-    paddingHorizontal: 15,
-    paddingBottom: 10,
-    borderBottomWidth: 0.5,
-    borderColor: "#ddd",
-  },
-
-  back: { fontSize: 18, marginRight: 10 },
-
-  title: { fontWeight: "bold", fontSize: 18 },
-
-  post: {
-    flexDirection: "row",
-    padding: 15,
-    borderBottomWidth: 0.5,
-    borderColor: "#eee",
-  },
-
-  avatar: {
-    width: 45,
-    height: 45,
-    borderRadius: 50,
-    marginRight: 10,
-  },
-
-  username: {
-    fontWeight: "bold",
-    marginBottom: 5,
-  },
-
-  content: {
-    fontSize: 15,
-  },
-
-  comment: {
-    padding: 15,
-    borderBottomWidth: 0.5,
-    borderColor: "#eee",
-  },
-
-  commentUser: {
-    fontWeight: "bold",
-  },
-
-  inputContainer: {
-    flexDirection: "row",
-    padding: 10,
-    borderTopWidth: 0.5,
-    borderColor: "#ddd",
-  },
-
-  input: {
-    flex: 1,
-    backgroundColor: "#f1f1f1",
-    borderRadius: 20,
-    paddingHorizontal: 15,
-    marginRight: 10,
-  },
-
-  postBtn: {
-    color: "#1d9bf0",
-    fontWeight: "bold",
-    alignSelf: "center",
-  },
-});

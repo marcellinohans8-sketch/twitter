@@ -7,7 +7,7 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { gql } from "@apollo/client";
-import { useQuery } from "@apollo/client/react";
+import { useQuery, useMutation } from "@apollo/client/react";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -18,20 +18,68 @@ const GET_POSTS = gql`
       content
       authorName
       createdAt
+      likes {
+        username
+      }
+      comments {
+        content
+      }
+    }
+  }
+`;
+
+const LIKE_POST = gql`
+  mutation LikePost($postId: ID!) {
+    likePost(postId: $postId) {
+      username
     }
   }
 `;
 
 export default function HomeScreen({ navigation }) {
-  const { data, loading, error, refetch } = useQuery(GET_POSTS, {
-    fetchPolicy: "network-only",
+  const { data, loading, error } = useQuery(GET_POSTS, {
+    fetchPolicy: "cache-and-network",
   });
 
-  useEffect(() => {
-    AsyncStorage.getItem("access_token").then((res) =>
-      console.log("TOKEN:", res),
-    );
-  }, []);
+  const [likePost] = useMutation(LIKE_POST);
+
+  const handleLike = async (id) => {
+    try {
+      await likePost({
+        variables: { postId: id },
+
+        optimisticResponse: {
+          likePost: {
+            __typename: "Likes",
+            username: "You",
+          },
+        },
+
+        update: (cache, { data: { likePost } }) => {
+          const existing = cache.readQuery({ query: GET_POSTS });
+
+          const newPosts = existing.getPosts.map((p) => {
+            if (p.id === id) {
+              return {
+                ...p,
+                likes: [...p.likes, likePost],
+              };
+            }
+            return p;
+          });
+
+          cache.writeQuery({
+            query: GET_POSTS,
+            data: { getPosts: newPosts },
+          });
+        },
+      });
+    } catch (err) {
+      if (err.message !== "Already liked") {
+        alert(err.message);
+      }
+    }
+  };
 
   if (loading) {
     return (
@@ -77,58 +125,100 @@ export default function HomeScreen({ navigation }) {
       <FlatList
         data={data.getPosts}
         keyExtractor={(item) => item.id}
-        onRefresh={refetch}
-        refreshing={loading}
         showsVerticalScrollIndicator={false}
-        renderItem={({ item }) => (
-          <View
-            style={{
-              flexDirection: "row",
-              padding: 12,
-              borderBottomWidth: 0.5,
-              borderBottomColor: "#222",
-            }}
-          >
-            <View
+        renderItem={({ item }) => {
+          const isLiked = item.likes.some((l) => l.username === "You");
+
+          return (
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={() => navigation.navigate("PostDetail", { id: item.id })}
               style={{
-                width: 45,
-                height: 45,
-                borderRadius: 25,
-                backgroundColor: "#333",
-                marginRight: 10,
+                flexDirection: "row",
+                padding: 12,
+                borderBottomWidth: 0.5,
+                borderBottomColor: "#222",
               }}
-            />
-
-            <View style={{ flex: 1 }}>
-              <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text style={{ color: "#fff", fontWeight: "bold" }}>
-                  {item.authorName}
-                </Text>
-
-                <Text style={{ color: "#666", marginLeft: 6 }}>
-                  @{item.authorName}
-                </Text>
-
-                <Text style={{ color: "#666", marginLeft: 6 }}>
-                  · {new Date(item.createdAt).toLocaleDateString()}
-                </Text>
-              </View>
-
-              <Text
+            >
+              <View
                 style={{
-                  color: "#fff",
-                  marginTop: 4,
-                  fontSize: 15,
-                  lineHeight: 20,
+                  width: 45,
+                  height: 45,
+                  borderRadius: 25,
+                  backgroundColor: "#333",
+                  marginRight: 10,
                 }}
-              >
-                {item.content}
-              </Text>
-            </View>
-          </View>
-        )}
+              />
+
+              <View style={{ flex: 1 }}>
+                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                  <Text style={{ color: "#fff", fontWeight: "bold" }}>
+                    {item.authorName}
+                  </Text>
+
+                  <Text style={{ color: "#666", marginLeft: 6 }}>
+                    @{item.authorName}
+                  </Text>
+
+                  <Text style={{ color: "#666", marginLeft: 6 }}>
+                    · {new Date(item.createdAt).toLocaleDateString()}
+                  </Text>
+                </View>
+
+                <Text style={{ color: "#fff", marginTop: 4 }}>
+                  {item.content}
+                </Text>
+
+                <View
+                  style={{
+                    flexDirection: "row",
+                    marginTop: 10,
+                    width: "60%",
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <TouchableOpacity
+                    onPress={(e) => {
+                      e.stopPropagation();
+                      navigation.navigate("PostDetail", { id: item.id });
+                    }}
+                    style={{ flexDirection: "row", alignItems: "center" }}
+                  >
+                    <Ionicons
+                      name="chatbubble-outline"
+                      size={18}
+                      color="#666"
+                    />
+                    <Text style={{ color: "#666", marginLeft: 5 }}>
+                      {item.comments.length}
+                    </Text>
+                  </TouchableOpacity>
+
+                  {/* LIKE */}
+                  <TouchableOpacity
+                    onPress={(e) => {
+                      e.stopPropagation();
+                      handleLike(item.id);
+                    }}
+                    style={{ flexDirection: "row", alignItems: "center" }}
+                  >
+                    <Ionicons
+                      name={isLiked ? "heart" : "heart-outline"}
+                      size={18}
+                      color={isLiked ? "red" : "#666"}
+                    />
+                    <Text style={{ color: "#666", marginLeft: 5 }}>
+                      {item.likes.length}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </TouchableOpacity>
+          );
+        }}
       />
 
+      {/* FLOAT */}
       <TouchableOpacity
         onPress={() => navigation.navigate("CreatePost")}
         style={{

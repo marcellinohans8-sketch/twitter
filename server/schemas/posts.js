@@ -42,12 +42,10 @@ type Query {
  commentPost(
   postId: ID!
   content: String!
-  userId: ID!
 ): Comments
 
 likePost(
   postId: ID!
-  userId: ID!
 ): Likes
 }
 `;
@@ -102,7 +100,12 @@ const resolvers = {
 
     likePost: async (_, args, context) => {
       const user = await context.auth();
-      return await Post.addLike(args.postId, user._id);
+
+      const result = await Post.addLike(args.postId, user._id);
+
+      await redis.del("posts"); 
+
+      return result;
     },
   },
 };
