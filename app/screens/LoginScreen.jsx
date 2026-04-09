@@ -6,19 +6,46 @@ import {
   TouchableOpacity,
   StyleSheet,
 } from "react-native";
+import { gql } from "@apollo/client";
+import { useMutation } from "@apollo/client/react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+const LOGIN = gql`
+  mutation Login($username: String, $password: String) {
+    login(username: $username, password: $password) {
+      access_token
+    }
+  }
+`;
 
 export default function LoginScreen({ navigation }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
 
-  function handleLogin() {
-    if (!username || !password) {
-      return alert("Username & password wajib diisi");
+  const [login, { loading }] = useMutation(LOGIN);
+
+  async function handleLogin() {
+    try {
+      if (!username || !password) {
+        return alert("Username & password wajib diisi");
+      }
+
+      const { data } = await login({
+        variables: { username, password },
+      });
+
+      const token = data?.login?.access_token;
+
+      if (!token) {
+        throw new Error("Token tidak ditemukan");
+      }
+
+      await AsyncStorage.setItem("access_token", token);
+
+      navigation.replace("Main");
+    } catch (err) {
+      alert(err.message);
     }
-
-    console.log("Login:", username, password);
-
-    navigation.replace("Home");
   }
 
   return (
@@ -28,7 +55,7 @@ export default function LoginScreen({ navigation }) {
 
       <TextInput
         style={styles.input}
-        placeholder="Email or username"
+        placeholder="Username"
         placeholderTextColor="#666"
         value={username}
         onChangeText={setUsername}
@@ -44,11 +71,9 @@ export default function LoginScreen({ navigation }) {
       />
 
       <TouchableOpacity style={styles.button} onPress={handleLogin}>
-        <Text style={styles.buttonText}>Sign in</Text>
-      </TouchableOpacity>
-
-      <TouchableOpacity style={styles.outlineButton}>
-        <Text style={styles.outlineButtonText}>Forgot password?</Text>
+        <Text style={styles.buttonText}>
+          {loading ? "Loading..." : "Sign in"}
+        </Text>
       </TouchableOpacity>
 
       <View style={styles.footer}>
@@ -60,7 +85,6 @@ export default function LoginScreen({ navigation }) {
     </View>
   );
 }
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -88,32 +112,18 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     padding: 15,
     marginBottom: 15,
-    fontSize: 16,
   },
   button: {
-    backgroundColor: "#fff",
+    backgroundColor: "#1d9bf0",
     borderRadius: 25,
     padding: 15,
     alignItems: "center",
     marginTop: 10,
-    marginBottom: 15,
-  },
-  buttonText: {
-    color: "#000",
-    fontWeight: "bold",
-    fontSize: 16,
-  },
-  outlineButton: {
-    borderWidth: 1,
-    borderColor: "#333",
-    borderRadius: 25,
-    padding: 15,
-    alignItems: "center",
     marginBottom: 30,
   },
-  outlineButtonText: {
+  buttonText: {
     color: "#fff",
-    fontSize: 16,
+    fontWeight: "bold",
   },
   footer: {
     flexDirection: "row",
@@ -121,11 +131,9 @@ const styles = StyleSheet.create({
   },
   footerText: {
     color: "#666",
-    fontSize: 14,
   },
   link: {
     color: "#1d9bf0",
-    fontSize: 14,
     fontWeight: "bold",
   },
 });

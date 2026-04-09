@@ -31,44 +31,69 @@ const dummyPosts = [
 export default function HomeScreen({ navigation }) {
   function renderItem({ item }) {
     return (
-      <View style={styles.card}>
-        <Image
-          source={{ uri: "https://i.pravatar.cc/150" }}
-          style={styles.avatar}
-        />
+      <TouchableOpacity
+        activeOpacity={0.8}
+        onPress={() => navigation.navigate("PostDetail", { post: item })}
+      >
+        <View style={styles.card}>
+          <Image
+            source={{ uri: "https://i.pravatar.cc/150" }}
+            style={styles.avatar}
+          />
 
-        <View style={styles.contentContainer}>
-          <View style={styles.headerRow}>
-            <Text style={styles.username}>{item.username}</Text>
-            <Text style={styles.time}> · {item.time}</Text>
-          </View>
+          <View style={styles.contentContainer}>
+            <View style={styles.headerRow}>
+              {/* 🔥 CLICK USERNAME */}
+              <TouchableOpacity
+                onPress={() =>
+                  navigation.navigate("ProfileDetail", {
+                    user: item.username,
+                  })
+                }
+              >
+                <Text style={styles.username}>{item.username}</Text>
+              </TouchableOpacity>
 
-          <Text style={styles.content}>{item.content}</Text>
+              <Text style={styles.time}> · {item.time}</Text>
+            </View>
 
-          <View style={styles.actions}>
-            <Text style={styles.action}>💬</Text>
-            <Text style={styles.action}>🔁</Text>
-            <Text style={styles.action}>❤️</Text>
-            <Text style={styles.action}>📤</Text>
+            <Text style={styles.content}>{item.content}</Text>
+
+            <View style={styles.actions}>
+              <Text style={styles.action}>💬</Text>
+              <Text style={styles.action}>🔁</Text>
+              <Text style={styles.action}>❤️</Text>
+              <Text style={styles.action}>📤</Text>
+            </View>
           </View>
         </View>
-      </View>
+      </TouchableOpacity>
     );
   }
 
   return (
     <View style={styles.container}>
-      {/* 🔥 HEADER ala Twitter */}
+      {/* 🔥 HEADER */}
       <View style={styles.topBar}>
         <Text style={styles.title}>Home</Text>
-        <Text style={styles.icon}>✨</Text>
+
+        <View style={{ flexDirection: "row", gap: 15 }}>
+          {/* 🔥 FIX NAVIGATION */}
+          <TouchableOpacity onPress={() => navigation.navigate("SearchTab")}>
+            <Text style={styles.icon}>🔍</Text>
+          </TouchableOpacity>
+
+          <Text style={styles.icon}>✨</Text>
+        </View>
       </View>
 
+      {/* 🔥 LIST */}
       <FlatList
         data={dummyPosts}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
         showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 100 }}
       />
 
       {/* 🔥 FAB */}
@@ -83,12 +108,8 @@ export default function HomeScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#fff",
-  },
+  container: { flex: 1, backgroundColor: "#fff" },
 
-  // 🔥 HEADER
   topBar: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -100,16 +121,9 @@ const styles = StyleSheet.create({
     borderColor: "#ddd",
   },
 
-  title: {
-    fontSize: 20,
-    fontWeight: "bold",
-  },
+  title: { fontSize: 20, fontWeight: "bold" },
+  icon: { fontSize: 18 },
 
-  icon: {
-    fontSize: 18,
-  },
-
-  // 🔥 POST CARD
   card: {
     flexDirection: "row",
     padding: 15,
@@ -124,9 +138,7 @@ const styles = StyleSheet.create({
     marginRight: 10,
   },
 
-  contentContainer: {
-    flex: 1,
-  },
+  contentContainer: { flex: 1 },
 
   headerRow: {
     flexDirection: "row",
@@ -134,15 +146,8 @@ const styles = StyleSheet.create({
     marginBottom: 3,
   },
 
-  username: {
-    fontWeight: "bold",
-    fontSize: 15,
-  },
-
-  time: {
-    color: "#666",
-    fontSize: 13,
-  },
+  username: { fontWeight: "bold", fontSize: 15 },
+  time: { color: "#666", fontSize: 13 },
 
   content: {
     fontSize: 15,
@@ -150,7 +155,6 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
 
-  // 🔥 ACTIONS
   actions: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -162,7 +166,6 @@ const styles = StyleSheet.create({
     color: "#555",
   },
 
-  // 🔥 FAB
   fab: {
     position: "absolute",
     bottom: 20,

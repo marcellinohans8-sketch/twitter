@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   View,
   Text,
@@ -5,8 +6,60 @@ import {
   TouchableOpacity,
   StyleSheet,
 } from "react-native";
+import { gql } from "@apollo/client";
+import { useMutation } from "@apollo/client/react";
+
+const REGISTER = gql`
+  mutation AddUser(
+    $name: String
+    $username: String
+    $email: String
+    $password: String
+  ) {
+    addUser(
+      name: $name
+      username: $username
+      email: $email
+      password: $password
+    ) {
+      id
+      username
+      email
+    }
+  }
+`;
 
 export default function RegisterScreen({ navigation }) {
+  const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  const [addUser, { loading }] = useMutation(REGISTER);
+
+  async function handleRegister() {
+    try {
+      if (!name || !username || !email || !password) {
+        return alert("Semua field wajib diisi");
+      }
+
+      await addUser({
+        variables: {
+          name,
+          username,
+          email,
+          password,
+        },
+      });
+
+      alert("Register berhasil!");
+
+      navigation.replace("Login");
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
   return (
     <View style={styles.container}>
       <Text style={styles.logo}>𝕏</Text>
@@ -14,23 +67,41 @@ export default function RegisterScreen({ navigation }) {
 
       <TextInput
         style={styles.input}
+        placeholder="Name"
+        placeholderTextColor="#666"
+        value={name}
+        onChangeText={setName}
+      />
+
+      <TextInput
+        style={styles.input}
         placeholder="Username"
         placeholderTextColor="#666"
+        value={username}
+        onChangeText={setUsername}
       />
+
       <TextInput
         style={styles.input}
         placeholder="Email"
         placeholderTextColor="#666"
+        value={email}
+        onChangeText={setEmail}
       />
+
       <TextInput
         style={styles.input}
         placeholder="Password"
         placeholderTextColor="#666"
         secureTextEntry
+        value={password}
+        onChangeText={setPassword}
       />
 
-      <TouchableOpacity style={styles.button}>
-        <Text style={styles.buttonText}>Create account</Text>
+      <TouchableOpacity style={styles.button} onPress={handleRegister}>
+        <Text style={styles.buttonText}>
+          {loading ? "Loading..." : "Create account"}
+        </Text>
       </TouchableOpacity>
 
       <View style={styles.footer}>
@@ -50,8 +121,18 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     padding: 30,
   },
-  logo: { color: "#fff", fontSize: 40, textAlign: "center", marginBottom: 30 },
-  title: { color: "#fff", fontSize: 28, fontWeight: "bold", marginBottom: 30 },
+  logo: {
+    color: "#fff",
+    fontSize: 40,
+    textAlign: "center",
+    marginBottom: 30,
+  },
+  title: {
+    color: "#fff",
+    fontSize: 28,
+    fontWeight: "bold",
+    marginBottom: 30,
+  },
   input: {
     backgroundColor: "#111",
     color: "#fff",
@@ -60,7 +141,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     padding: 15,
     marginBottom: 15,
-    fontSize: 16,
   },
   button: {
     backgroundColor: "#1d9bf0",
@@ -70,8 +150,19 @@ const styles = StyleSheet.create({
     marginTop: 10,
     marginBottom: 30,
   },
-  buttonText: { color: "#fff", fontWeight: "bold", fontSize: 16 },
-  footer: { flexDirection: "row", justifyContent: "center" },
-  footerText: { color: "#666", fontSize: 14 },
-  link: { color: "#1d9bf0", fontSize: 14, fontWeight: "bold" },
+  buttonText: {
+    color: "#fff",
+    fontWeight: "bold",
+  },
+  footer: {
+    flexDirection: "row",
+    justifyContent: "center",
+  },
+  footerText: {
+    color: "#666",
+  },
+  link: {
+    color: "#1d9bf0",
+    fontWeight: "bold",
+  },
 });
