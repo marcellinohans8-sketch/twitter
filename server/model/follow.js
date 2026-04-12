@@ -7,52 +7,49 @@ class Follow {
   }
 
   static async followUser(followerId, followingId) {
-    if (followerId === followingId) {
-      throw new Error("Cannot follow yourself");
-    }
-
-    if (!ObjectId.isValid(followerId) || !ObjectId.isValid(followingId)) {
+    console.log("FOLLOW MASUK:", followerId, followingId);
+    let followingObjectId;
+    try {
+      followingObjectId = new ObjectId(followingId);
+    } catch (err) {
       throw new Error("Invalid userId");
     }
 
-    const db = getDatabase();
-
-    const follower = await db.collection("users").findOne({
-      _id: new ObjectId(followerId),
+    const user = await getDatabase().collection("users").findOne({
+      _id: followingObjectId,
     });
-
-    const following = await db.collection("users").findOne({
-      _id: new ObjectId(followingId),
-    });
-
-    if (!follower || !following) {
-      throw new Error("User not found");
+    if (!user) {
+      throw new Error("User tidak ditemukan ❌");
     }
-
     const existing = await this.collection().findOne({
       followerId: new ObjectId(followerId),
-      followingId: new ObjectId(followingId),
+      followingId: followingObjectId,
     });
 
     if (existing) {
       throw new Error("Already followed");
     }
-
     const newFollow = {
       followerId: new ObjectId(followerId),
-      followingId: new ObjectId(followingId),
+      followingId: followingObjectId,
       createdAt: new Date(),
       updatedAt: new Date(),
     };
 
-    const result = await this.collection().insertOne(newFollow);
-
+    await this.collection().insertOne(newFollow);
+    return newFollow;
+  }
+  static async unfollowUser(followerId, followingId) {
+    const result = await this.collection().deleteOne({
+      followerId: new ObjectId(followerId),
+      followingId: new ObjectId(followingId),
+    });
+    if (result.deletedCount === 0) {
+      throw new Error("Follow not found");
+    }
     return {
-      id: result.insertedId.toString(),
       followerId,
       followingId,
-      createdAt: newFollow.createdAt,
-      updatedAt: newFollow.updatedAt,
     };
   }
 }

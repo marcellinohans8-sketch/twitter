@@ -5,6 +5,7 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
+  ActivityIndicator,
 } from "react-native";
 import { gql } from "@apollo/client";
 import { useMutation } from "@apollo/client/react";
@@ -34,15 +35,15 @@ export default function RegisterScreen({ navigation }) {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-
-  const [addUser, { loading }] = useMutation(REGISTER);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [addUser] = useMutation(REGISTER);
 
   async function handleRegister() {
     try {
       if (!name || !username || !email || !password) {
         return alert("Semua field wajib diisi");
       }
-
+      setIsSubmitting(true);
       await addUser({
         variables: {
           name,
@@ -51,13 +52,23 @@ export default function RegisterScreen({ navigation }) {
           password,
         },
       });
-
-      alert("Register berhasil!");
-
-      navigation.replace("Login");
+      setTimeout(() => {
+        navigation.replace("Login");
+      }, 800);
     } catch (err) {
       alert(err.message);
+    } finally {
+      setIsSubmitting(false);
     }
+  }
+
+  if (isSubmitting) {
+    return (
+      <View style={styles.loadingContainer}>
+        <Text style={styles.loadingLogo}>𝕏</Text>
+        <ActivityIndicator size="large" color="#fff" />
+      </View>
+    );
   }
 
   return (
@@ -97,13 +108,9 @@ export default function RegisterScreen({ navigation }) {
         value={password}
         onChangeText={setPassword}
       />
-
       <TouchableOpacity style={styles.button} onPress={handleRegister}>
-        <Text style={styles.buttonText}>
-          {loading ? "Loading..." : "Create account"}
-        </Text>
+        <Text style={styles.buttonText}>Create account</Text>
       </TouchableOpacity>
-
       <View style={styles.footer}>
         <Text style={styles.footerText}>Already have an account? </Text>
         <TouchableOpacity onPress={() => navigation.navigate("Login")}>
@@ -164,5 +171,16 @@ const styles = StyleSheet.create({
   link: {
     color: "#1d9bf0",
     fontWeight: "bold",
+  },
+  loadingContainer: {
+    flex: 1,
+    backgroundColor: "#000",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  loadingLogo: {
+    color: "#fff",
+    fontSize: 50,
+    marginBottom: 20,
   },
 });

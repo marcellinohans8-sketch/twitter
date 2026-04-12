@@ -5,6 +5,7 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
+  ActivityIndicator,
 } from "react-native";
 import { gql } from "@apollo/client";
 import { useMutation } from "@apollo/client/react";
@@ -14,45 +15,56 @@ const LOGIN = gql`
   mutation Login($username: String, $password: String) {
     login(username: $username, password: $password) {
       access_token
+      id
+      username
+      imgUrl
     }
   }
 `;
 
-export default function LoginScreen({ navigation }) {
+export default function LoginScreen({ navigation, setIsLogin }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-
-  const [login, { loading }] = useMutation(LOGIN);
-
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [login] = useMutation(LOGIN);
   async function handleLogin() {
     try {
       if (!username || !password) {
         return alert("Username & password wajib diisi");
       }
-
+      setIsSubmitting(true);
       const { data } = await login({
         variables: { username, password },
       });
-
       const token = data?.login?.access_token;
-
-      if (!token) {
-        throw new Error("Token tidak ditemukan");
-      }
-
+      const userId = data?.login?.id;
+      const imgUrl = data?.login?.imgUrl;
+      const usernameLogin = data?.login?.username;
+      if (!token) throw new Error("Token tidak ditemukan");
       await AsyncStorage.setItem("access_token", token);
-
-      navigation.replace("Main");
+      await AsyncStorage.setItem("userId", userId);
+      await AsyncStorage.setItem("imgUrl", imgUrl || "");
+      await AsyncStorage.setItem("username", usernameLogin);
+      setIsLogin(true);
     } catch (err) {
       alert(err.message);
+    } finally {
+      setIsSubmitting(false);
     }
   }
 
+  if (isSubmitting) {
+    return (
+      <View style={styles.loadingContainer}>
+        <Text style={styles.loadingLogo}>𝕏</Text>
+        <ActivityIndicator size="large" color="#fff" />
+      </View>
+    );
+  }
   return (
     <View style={styles.container}>
       <Text style={styles.logo}>𝕏</Text>
       <Text style={styles.title}>Sign in to X</Text>
-
       <TextInput
         style={styles.input}
         placeholder="Username"
@@ -71,11 +83,8 @@ export default function LoginScreen({ navigation }) {
       />
 
       <TouchableOpacity style={styles.button} onPress={handleLogin}>
-        <Text style={styles.buttonText}>
-          {loading ? "Loading..." : "Sign in"}
-        </Text>
+        <Text style={styles.buttonText}>Sign in</Text>
       </TouchableOpacity>
-
       <View style={styles.footer}>
         <Text style={styles.footerText}>Don't have an account? </Text>
         <TouchableOpacity onPress={() => navigation.navigate("Register")}>
@@ -85,6 +94,7 @@ export default function LoginScreen({ navigation }) {
     </View>
   );
 }
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -135,5 +145,17 @@ const styles = StyleSheet.create({
   link: {
     color: "#1d9bf0",
     fontWeight: "bold",
+  },
+
+  loadingContainer: {
+    flex: 1,
+    backgroundColor: "#000",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  loadingLogo: {
+    color: "#fff",
+    fontSize: 50,
+    marginBottom: 20,
   },
 });

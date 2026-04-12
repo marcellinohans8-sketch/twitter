@@ -1,17 +1,19 @@
 const User = require("../model/user");
 const { signToken } = require("../helpers/jwt");
 const typeDefs = `#graphql
-  type User {
-    id: ID
-    name: String
-    username: String
-    email: String
-  }
-
- type FollowUser {
+ type User {
   id: ID
   name: String
   username: String
+  email: String
+  imgUrl: String   
+}
+
+type FollowUser {
+  id: ID
+  name: String
+  username: String
+  imgUrl: String
 }
 
 type UserDetail {
@@ -19,6 +21,7 @@ type UserDetail {
   name: String
   username: String
   email: String
+  imgUrl: String
   followers: [FollowUser]
   followings: [FollowUser]
 }
@@ -31,6 +34,9 @@ type Query {
 
   type LoginResponse {
   access_token: String
+  id: ID
+  username:String
+  imgUrl: String
 }
 
   type Mutation {
@@ -40,13 +46,12 @@ type Query {
       email: String
       password: String
     ): User
+
     login(
     username: String
     password: String
   ): LoginResponse
-
 }
-
 `;
 
 const resolvers = {
@@ -58,12 +63,39 @@ const resolvers = {
 
     searchUsers: async (_, args, context) => {
       await context.auth();
-      return await User.search(args.keyword);
+      const users = await User.search(args.keyword);
+      console.log("USERS", users);
+      return users.map((u) => ({
+        id: u.id,
+        name: u.name,
+        username: u.username,
+        email: u.email,
+        imgUrl: u.imgUrl,
+      }));
     },
 
     getUserById: async (_, args, context) => {
       await context.auth();
-      return await User.findByIdWithFollow(args.id);
+      const user = await User.findByIdWithFollow(args.id);
+      return {
+        id: user.id,
+        name: user.name,
+        username: user.username,
+        email: user.email,
+        imgUrl: user.imgUrl,
+        followers: user.followers?.map((f) => ({
+          id: f.id,
+          name: f.name,
+          username: f.username,
+          imgUrl: f.imgUrl,
+        })),
+        followings: user.followings?.map((f) => ({
+          id: f.id,
+          name: f.name,
+          username: f.username,
+          imgUrl: f.imgUrl,
+        })),
+      };
     },
   },
 
@@ -78,7 +110,12 @@ const resolvers = {
         id: user._id,
         username: user.username,
       });
-      return { access_token };
+      return {
+        access_token,
+        id: user._id.toString(),
+        username: user.username,
+        imgUrl: user.imgUrl,
+      };
     },
   },
 };
