@@ -10,10 +10,12 @@ const User = require("./model/user");
 const server = new ApolloServer({
   typeDefs: [userTypeDefs, postTypeDefs, followTypeDefs],
   resolvers: [userResolvers, postResolvers, followResolvers],
+  introspection: true,
 });
+const PORT = process.env.PORT || 3000;
 connect().then(() => {
   startStandaloneServer(server, {
-    listen: { port: 3000 },
+    listen: { port: PORT },
     context: ({ req }) => {
       return {
         hello: "world",
