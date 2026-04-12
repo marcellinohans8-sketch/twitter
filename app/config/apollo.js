@@ -4,7 +4,7 @@ import { setContext } from "@apollo/client/link/context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const httpLink = new HttpLink({
-  uri: "https://mq9smw0x-3000.asse.devtunnels.ms/graphql",
+  uri: "https://marcellino10.online/graphql",
 });
 
 const authLink = setContext(async (_, { headers }) => {
