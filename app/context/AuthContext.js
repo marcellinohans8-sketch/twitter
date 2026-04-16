@@ -7,7 +7,6 @@ export default function AuthContextProvider({ children }) {
   useEffect(() => {
     const checkToken = async () => {
       const token = await getItemAsync("token");
-
       if (token) {
         console.log("ada token:", token);
         setIsSignedIn(true);
